@@ -1,0 +1,33 @@
+# Python & Virtual Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller Build Output
+build/
+dist/
+jmf/
+*.spec
+_internal/
+
+# Large External Binaries
+ffmpeg/
+
+# Personal Test Files
+urls.txt
+
+# Downloaded Media (in case you test in the repo root)
+*.mp4
+*.mp3
+*.webm
+*.m4a
+*.webp
+*.jpg
+
+# OS & Editor Junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
