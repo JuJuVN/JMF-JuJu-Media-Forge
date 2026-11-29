@@ -237,6 +237,6 @@ pyinstaller --onedir --name jmf --paths src --distpath . src/main.py
 
 ## License & Attribution
 
-- **JuJu's Media Forge** source code is licensed under your chosen license (add a `LICENSE` file to this repository).
+- **JuJu's Media Forge** source code is licensed under MIT license.
 - **[yt-dlp](https://github.com/yt-dlp/yt-dlp)** is released into the public domain under the **Unlicense**.
 - **[FFmpeg](https://ffmpeg.org/)** is licensed under the **LGPL 2.1+** or **GPL 2.0+** depending on build configuration. Any distributed release bundles containing FFmpeg binaries remain subject to FFmpeg's license terms (see `ffmpeg/LICENSE.txt` in bundled builds).
