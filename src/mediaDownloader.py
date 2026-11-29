@@ -3,8 +3,12 @@ from pathlib import Path
 
 import yt_dlp
 
-from cliPrompts import confirmDownload, promptChoice
-from configManager import FFMPEG_DIRECTORY
+try:
+    from .cliPrompts import confirmDownload, promptChoice
+    from .configManager import FFMPEG_DIRECTORY, ensureFfmpegAvailable
+except ImportError:
+    from cliPrompts import confirmDownload, promptChoice
+    from configManager import FFMPEG_DIRECTORY, ensureFfmpegAvailable
 
 
 def progressHook(data):
@@ -28,17 +32,19 @@ def buildVideoOptions(downloadDirectory, customName=None, quality=None):
     qualityTag = f"{quality}p" if quality else "%(height)sp"
     formatString = f"bestvideo[height={quality}]+bestaudio/best" if quality else "bestvideo+bestaudio/best"
 
-    return {
+    options = {
         "format": formatString,
         "merge_output_format": "mp4",
-        "ffmpeg_location": str(FFMPEG_DIRECTORY),
-        "outtmpl": f"{downloadDirectory}/{fileName} - {qualityTag}.%(ext)s",
+        "outtmpl": str(Path(downloadDirectory) / f"{fileName} - {qualityTag}.%(ext)s"),
         "quiet": True,
         "no_warnings": True,
         "noprogress": True,
         "progress_hooks": [progressHook],
         "postprocessor_hooks": [videoPostprocessorHook],
     }
+    if FFMPEG_DIRECTORY is not None:
+        options["ffmpeg_location"] = str(FFMPEG_DIRECTORY)
+    return options
 
 
 def buildAudioOptions(downloadDirectory, customName=None, bitrate=None):
@@ -46,10 +52,9 @@ def buildAudioOptions(downloadDirectory, customName=None, bitrate=None):
     bitrateTag = f"{int(bitrate)}kbps" if bitrate else "%(abr)skbps"
     formatString = f"bestaudio[abr={bitrate}]" if bitrate else "bestaudio"
 
-    return {
+    options = {
         "format": formatString,
-        "ffmpeg_location": str(FFMPEG_DIRECTORY),
-        "outtmpl": f"{downloadDirectory}/{fileName} - {bitrateTag}.%(ext)s",
+        "outtmpl": str(Path(downloadDirectory) / f"{fileName} - {bitrateTag}.%(ext)s"),
         "postprocessors": [
             {"key": "FFmpegExtractAudio", "preferredcodec": "mp3"},
             {"key": "FFmpegMetadata"},
@@ -62,6 +67,9 @@ def buildAudioOptions(downloadDirectory, customName=None, bitrate=None):
         "progress_hooks": [progressHook],
         "postprocessor_hooks": [audioPostprocessorHook],
     }
+    if FFMPEG_DIRECTORY is not None:
+        options["ffmpeg_location"] = str(FFMPEG_DIRECTORY)
+    return options
 
 
 def fetchVideoInfo(url):
@@ -106,6 +114,7 @@ def collectBulkUrls(bulkArg):
 
 
 def runBulkDownload(bulkArg, downloadDirectory):
+    ensureFfmpegAvailable()
     urls = collectBulkUrls(bulkArg)
 
     print("\nWhat do you want to download?\n1. Video\n2. Audio")
@@ -130,6 +139,7 @@ def runBulkDownload(bulkArg, downloadDirectory):
 
 
 def runSingleDownload(url, customName, downloadDirectory):
+    ensureFfmpegAvailable()
     info = fetchVideoInfo(url)
     formats = info["formats"]
 
@@ -141,6 +151,10 @@ def runSingleDownload(url, customName, downloadDirectory):
             {f["height"] for f in formats if f.get("vcodec") != "none" and f.get("height")},
             reverse=True
         )
+        if not qualities:
+            print("No video formats available for this URL.")
+            sys.exit(1)
+
         print("\nAvailable qualities:")
         for index, quality in enumerate(qualities, start=1):
             print(f"{index}. {quality}p")
@@ -155,6 +169,10 @@ def runSingleDownload(url, customName, downloadDirectory):
             {f["abr"] for f in formats if f.get("acodec") != "none" and f.get("abr")},
             reverse=True
         )
+        if not bitrates:
+            print("No audio formats available for this URL.")
+            sys.exit(1)
+
         print("\nAvailable qualities:")
         for index, bitrate in enumerate(bitrates, start=1):
             print(f"{index}. {int(bitrate)} Kbps")
