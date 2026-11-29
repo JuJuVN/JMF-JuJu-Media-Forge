@@ -1,12 +1,30 @@
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
 
-CONFIG_FILE = Path.home() / ".jmf_config.json"
+
+def getConfigFile():
+    if os.name == "nt":
+        return Path.home() / ".jmf_config.json"
+    xdgConfigHome = os.environ.get("XDG_CONFIG_HOME")
+    if xdgConfigHome:
+        return Path(xdgConfigHome) / "jmf" / "config.json"
+    return Path.home() / ".config" / "jmf" / "config.json"
+
+
+CONFIG_FILE = getConfigFile()
+
+
+def isExecutableFile(path):
+    return path.is_file() and os.access(path, os.X_OK)
+
 
 def getFfmpegDirectory():
     candidates = []
+    ffmpegBin = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
+    ffprobeBin = "ffprobe.exe" if os.name == "nt" else "ffprobe"
 
     if getattr(sys, "frozen", False):
         exeDir = Path(sys.executable).resolve().parent
@@ -18,7 +36,7 @@ def getFfmpegDirectory():
         candidates.append(Path(__file__).resolve().parent.parent / "ffmpeg" / "bin")
 
     for path in candidates:
-        if (path / "ffmpeg.exe").exists() and (path / "ffprobe.exe").exists():
+        if isExecutableFile(path / ffmpegBin) and isExecutableFile(path / ffprobeBin):
             return path
 
     if shutil.which("ffmpeg") and shutil.which("ffprobe"):
@@ -28,6 +46,16 @@ def getFfmpegDirectory():
 
 
 FFMPEG_DIRECTORY = getFfmpegDirectory()
+
+
+def ensureFfmpegAvailable():
+    if FFMPEG_DIRECTORY is not None:
+        return
+    if shutil.which("ffmpeg") and shutil.which("ffprobe"):
+        return
+    print("Error: ffmpeg and ffprobe are required but were not found in PATH.")
+    print("Install ffmpeg using your Linux package manager (e.g. pacman -S ffmpeg, apt install ffmpeg, dnf install ffmpeg).")
+    sys.exit(1)
 
 
 def loadConfig():
@@ -42,6 +70,7 @@ def loadConfig():
 
 
 def saveConfig(config):
+    CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(CONFIG_FILE, "w", encoding="utf-8") as file:
         json.dump(config, file, indent=4)
 

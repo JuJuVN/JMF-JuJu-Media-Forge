@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "juju-media-forge"
+version = "1.0.0"
+description = "Command-line media downloader powered by yt-dlp"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+dependencies = ["yt-dlp"]
+
+[project.scripts]
+jmf = "jmf.main:main"
+
+[tool.setuptools.package-dir]
+jmf = "src"

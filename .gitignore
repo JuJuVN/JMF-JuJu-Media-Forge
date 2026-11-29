@@ -4,6 +4,7 @@ venv/
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
 
 # PyInstaller Build Output
 build/
